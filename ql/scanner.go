@@ -8,6 +8,8 @@ import (
 	"unicode"
 )
 
+const eof = -1
+
 type Position struct {
 	Row int
 	Col int
@@ -77,8 +79,6 @@ func (s *Scanner) Next() (pos Position, tok Token, lit string) {
 		}
 	}
 }
-
-const eof = -1
 
 func (s *Scanner) advance() rune {
 	r, _, err := s.reader.ReadRune()
