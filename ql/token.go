@@ -28,6 +28,7 @@ const (
 	Where
 	Take
 	Sort
+	Limit
 	keywords_end
 )
 
@@ -56,6 +57,7 @@ var tokens = [...]string{
 	Where:   "where",
 	Take:    "take",
 	Sort:    "sort",
+	Limit:   "limit",
 }
 
 var keywords map[string]Token
