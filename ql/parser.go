@@ -18,10 +18,10 @@ type Parser struct {
 
 type Query struct {
 	Table string
-	Nodes []Node
+	Nodes []PlanNode
 }
 
-type Node interface {
+type PlanNode interface {
 	node()
 }
 
@@ -60,51 +60,43 @@ func (p *Parser) unscan() {
 
 func (p *Parser) expect(t Token, errf func(Position, Token, string) error) error {
 	if pos, tok, lit := p.scan(); tok != t {
-		return errf(pos, tok, lit)
+		return errf(pos, t, lit)
 	}
 	return nil
 }
 
-func (p *Parser) Parse() (*Query, error) {
+func (p *Parser) Parse() (Query, error) {
 	if pos, tok, lit := p.scan(); tok != Ident {
-		return nil, unexpectedToken(pos, Ident, lit)
+		return Query{}, unexpectedToken(pos, Ident, lit)
 	}
 
 	var query Query
 	query.Table = p.buf.lit
 
-	if err := p.expect(Pipe, unexpectedToken); err != nil {
-		return nil, err
-	}
-
 	for {
+		pos, tok, lit := p.scan()
+		if tok == EOF {
+			return query, nil
+		} else if tok != Pipe {
+			return Query{}, unexpectedToken(pos, Pipe, lit)
+		}
+
 		operator, err := p.operator()
 		if err != nil {
-			return nil, err
+			return Query{}, err
 		}
 
 		query.Nodes = append(query.Nodes, operator)
-
-		pos, tok, lit := p.scan()
-		if tok == EOF {
-			break
-		} else if tok == Pipe {
-			continue
-		}
-
-		return nil, unexpectedToken(pos, Pipe, lit)
 	}
-
-	return &query, nil
 }
 
-func (p *Parser) operator() (Node, error) {
+func (p *Parser) operator() (PlanNode, error) {
 	pos, tok, lit := p.scan()
 	switch tok {
 	case Limit:
 		return p.limit()
 	default:
-		return nil, fmt.Errorf("%v: expected operator, got %s", pos, tok, lit)
+		return nil, fmt.Errorf("%v: expected operator, got %s", pos, lit)
 	}
 
 }
@@ -117,13 +109,4 @@ func (p *Parser) limit() (LimitNode, error) {
 
 	limit, _ := strconv.Atoi(lit)
 	return LimitNode{limit}, nil
-}
-
-func CompileQuery(query Query) {
-	for _, node := range query.Nodes {
-		switch node.(type) {
-		case LimitNode:
-			fmt.Printf("I do be compilin' da limit! (it is %d)\n", node.(LimitNode).Limit)
-		}
-	}
 }
