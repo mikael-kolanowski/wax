@@ -35,8 +35,13 @@ type SortNode struct {
 	Ascending bool
 }
 
-func (LimitNode) node() {}
-func (SortNode) node()  {}
+type ProjectNode struct {
+	Columns []string
+}
+
+func (ProjectNode) node() {}
+func (LimitNode) node()   {}
+func (SortNode) node()    {}
 
 func NewParser(r io.Reader) *Parser {
 	return &Parser{s: NewScanner(r)}
@@ -111,6 +116,8 @@ func (p *Parser) Parse() (Query, error) {
 func (p *Parser) operator() (PlanNode, error) {
 	pos, tok, lit := p.scan()
 	switch tok {
+	case Project:
+		return p.project()
 	case Limit:
 		return p.limit()
 	case Sort:
@@ -118,7 +125,23 @@ func (p *Parser) operator() (PlanNode, error) {
 	default:
 		return nil, fmt.Errorf("%v: expected operator, got %s", pos, lit)
 	}
+}
 
+func (p *Parser) project() (ProjectNode, error) {
+	var cols []string
+
+	for {
+		col, err := p.expect(Ident, unexpectedToken)
+		if err != nil {
+			return ProjectNode{}, err
+		}
+
+		cols = append(cols, col)
+
+		if _, more := p.accept(Comma); !more {
+			return ProjectNode{Columns: cols}, nil
+		}
+	}
 }
 
 func (p *Parser) limit() (LimitNode, error) {

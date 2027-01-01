@@ -22,14 +22,12 @@ func (p *Planner) Plan(query ql.Query) (*Plan, error) {
 		return nil, fmt.Errorf("no such table: %s", query.Table)
 	}
 
-	var ops []Operator
 	currentUpstream := table.Scan()
 	for _, node := range query.Nodes {
 		op, err := p.compileNode(node, currentUpstream)
 		if err != nil {
 			return nil, err
 		}
-		ops = append(ops, op)
 		currentUpstream = op
 	}
 
@@ -39,6 +37,8 @@ func (p *Planner) Plan(query ql.Query) (*Plan, error) {
 // TODO: add schema information!
 func (p *Planner) compileNode(node ql.PlanNode, upstream Operator) (Operator, error) {
 	switch n := node.(type) {
+	case ql.ProjectNode:
+		return p.compileProject(n, upstream)
 	case ql.LimitNode:
 		return p.compileLimit(n, upstream)
 	case ql.SortNode:
@@ -46,6 +46,10 @@ func (p *Planner) compileNode(node ql.PlanNode, upstream Operator) (Operator, er
 	default:
 		return nil, fmt.Errorf("invalid operator")
 	}
+}
+
+func (p *Planner) compileProject(node ql.ProjectNode, upstream Operator) (Operator, error) {
+	return &Project{upstream: upstream, columns: node.Columns}, nil
 }
 
 func (p *Planner) compileLimit(limit ql.LimitNode, upstream Operator) (Operator, error) {

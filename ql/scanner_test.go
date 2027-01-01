@@ -132,6 +132,13 @@ func TestSequences(t *testing.T) {
 			{kind: Int, lit: "3", pos: pos(1, 7)},
 			{kind: EOF, pos: pos(1, 7)},
 		}},
+		{"project name, capital", []tokenExpectation{
+			{kind: Project},
+			{kind: Ident, lit: "name"},
+			{kind: Comma},
+			{kind: Ident, lit: "capital"},
+			{kind: EOF},
+		}},
 	}
 
 	for _, test := range cases {

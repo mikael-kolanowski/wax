@@ -27,11 +27,18 @@ func TestQueries(t *testing.T) {
 			Query{Table: "countries", Nodes: []PlanNode{SortNode{Column: "population", Ascending: true}}},
 		},
 		{
-			"countries | sort by population desc",
+			"countries | project name",
 			Query{Table: "countries", Nodes: []PlanNode{SortNode{Column: "population", Ascending: false}}},
 		},
 		{
 			"countries | sort by gdp | limit 1",
+			Query{Table: "countries", Nodes: []PlanNode{
+				SortNode{Column: "gdp"},
+				LimitNode{Limit: 1},
+			}},
+		},
+		{
+			"countries | project name, capital",
 			Query{Table: "countries", Nodes: []PlanNode{
 				SortNode{Column: "gdp"},
 				LimitNode{Limit: 1},
