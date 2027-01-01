@@ -67,12 +67,10 @@ func (s *Scanner) Next() (pos Position, tok Token, lit string) {
 			if unicode.IsSpace(r) {
 				continue
 			} else if unicode.IsDigit(r) {
-				s.backup()
-				return s.scanNumber()
+				return s.scanNumber(r)
 			} else if unicode.IsLetter(r) {
 				// Identifier or keyword
-				s.backup()
-				return s.scanIdent()
+				return s.scanIdent(r)
 			} else {
 				return s.position, Illegal, string(r)
 			}
@@ -115,12 +113,14 @@ func (s *Scanner) match(expected rune) bool {
 	return true
 }
 
-func (s *Scanner) scanNumber() (Position, Token, string) {
+func (s *Scanner) scanNumber(first rune) (Position, Token, string) {
+	start := s.position
 	var buf strings.Builder
+	buf.WriteRune(first)
 	for {
 		r := s.advance()
 		if r == eof {
-			return s.position, Int, buf.String()
+			return start, Int, buf.String()
 		}
 		if unicode.IsDigit(r) {
 			buf.WriteRune(r)
@@ -133,34 +133,36 @@ func (s *Scanner) scanNumber() (Position, Token, string) {
 					// Read the decimal part
 					r = s.advance()
 					if r == eof {
-						return s.position, Float, buf.String()
+						return start, Float, buf.String()
 					} else if !unicode.IsDigit(r) {
 						s.backup()
-						return s.position, Float, buf.String()
+						return start, Float, buf.String()
 					}
 					buf.WriteRune(r)
 				}
 			} else {
 				s.backup()
-				return s.position, Int, buf.String()
+				return start, Int, buf.String()
 			}
 		}
 	}
 }
 
-func (s *Scanner) scanIdent() (Position, Token, string) {
+func (s *Scanner) scanIdent(first rune) (Position, Token, string) {
+	start := s.position
 	var buf strings.Builder
+	buf.WriteRune(first)
 	for {
 		r := s.advance()
 		if r == eof {
-			return s.position, Lookup(buf.String()), buf.String()
+			return start, Lookup(buf.String()), buf.String()
 		}
 
 		if unicode.IsLetter(r) {
 			buf.WriteRune(r)
 		} else {
 			s.backup()
-			return s.position, Lookup(buf.String()), buf.String()
+			return start, Lookup(buf.String()), buf.String()
 		}
 	}
 }

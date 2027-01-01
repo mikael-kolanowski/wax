@@ -120,6 +120,18 @@ func TestSequences(t *testing.T) {
 			{kind: Int, lit: "3"},
 			{kind: EOF},
 		}},
+		{"where foo 1234", []tokenExpectation{
+			{kind: Where, lit: "where", pos: pos(1, 1)},
+			{kind: Ident, lit: "foo", pos: pos(1, 7)},
+			{kind: Int, lit: "1234", pos: pos(1, 11)},
+			{kind: EOF, pos: pos(1, 14)},
+		}},
+		{"1.5 + 3", []tokenExpectation{
+			{kind: Float, lit: "1.5", pos: pos(1, 1)},
+			{kind: Plus, pos: pos(1, 5)},
+			{kind: Int, lit: "3", pos: pos(1, 7)},
+			{kind: EOF, pos: pos(1, 7)},
+		}},
 	}
 
 	for _, test := range cases {
