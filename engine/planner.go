@@ -41,6 +41,8 @@ func (p *Planner) compileNode(node ql.PlanNode, upstream Operator) (Operator, er
 	switch n := node.(type) {
 	case ql.LimitNode:
 		return p.compileLimit(n, upstream)
+	case ql.SortNode:
+		return p.compileSort(n, upstream)
 	default:
 		return nil, fmt.Errorf("invalid operator")
 	}
@@ -48,6 +50,10 @@ func (p *Planner) compileNode(node ql.PlanNode, upstream Operator) (Operator, er
 
 func (p *Planner) compileLimit(limit ql.LimitNode, upstream Operator) (Operator, error) {
 	return &Limit{limit: limit.Limit, upstream: upstream}, nil
+}
+
+func (p *Planner) compileSort(n ql.SortNode, upstream Operator) (Operator, error) {
+	return &Sort{upstream: upstream, column: n.Column, ascending: n.Ascending}, nil
 }
 
 type Result struct {

@@ -18,6 +18,25 @@ func TestQueries(t *testing.T) {
 			"countries | limit 5",
 			Query{Table: "countries", Nodes: []PlanNode{LimitNode{Limit: 5}}},
 		},
+		{
+			"countries | sort by population",
+			Query{Table: "countries", Nodes: []PlanNode{SortNode{Column: "population", Ascending: true}}},
+		},
+		{
+			"countries | sort by population asc",
+			Query{Table: "countries", Nodes: []PlanNode{SortNode{Column: "population", Ascending: true}}},
+		},
+		{
+			"countries | sort by population desc",
+			Query{Table: "countries", Nodes: []PlanNode{SortNode{Column: "population", Ascending: false}}},
+		},
+		{
+			"countries | sort by gdp | limit 1",
+			Query{Table: "countries", Nodes: []PlanNode{
+				SortNode{Column: "gdp"},
+				LimitNode{Limit: 1},
+			}},
+		},
 	}
 
 	for _, test := range cases {
@@ -28,11 +47,11 @@ func TestQueries(t *testing.T) {
 			t.Fatalf("error during parsing: %v", err)
 		}
 
-		assertQuery(t, actual, test.expected)
+		assertQuery(t, test.input, actual, test.expected)
 	}
 }
 
-func assertQuery(t *testing.T, actual, expected Query) {
+func assertQuery(t *testing.T, input string, actual, expected Query) {
 	t.Helper()
 
 	if actual.Table != expected.Table {
@@ -41,7 +60,7 @@ func assertQuery(t *testing.T, actual, expected Query) {
 
 	for i, node := range expected.Nodes {
 		if node != expected.Nodes[i] {
-			t.Errorf("position %d: expected %v, got %v", i, node, actual.Nodes[i])
+			t.Errorf("%s: expected %v, got %v", input, node, actual.Nodes[i])
 		}
 	}
 }

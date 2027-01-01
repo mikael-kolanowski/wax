@@ -3,6 +3,7 @@ package ql
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 )
 
@@ -29,7 +30,13 @@ type LimitNode struct {
 	Limit int
 }
 
+type SortNode struct {
+	Column    string
+	Ascending bool
+}
+
 func (LimitNode) node() {}
+func (SortNode) node()  {}
 
 func NewParser(r io.Reader) *Parser {
 	return &Parser{s: NewScanner(r)}
@@ -42,6 +49,7 @@ func unexpectedToken(pos Position, expected Token, actual string) error {
 func (p *Parser) scan() (pos Position, tok Token, lit string) {
 	// If we have a token on the buffer, return it
 	if p.buf.n != 0 {
+		p.buf.n = 0
 		return p.buf.pos, p.buf.tok, p.buf.lit
 	}
 
@@ -58,11 +66,21 @@ func (p *Parser) unscan() {
 	p.buf.n = 1
 }
 
-func (p *Parser) expect(t Token, errf func(Position, Token, string) error) error {
-	if pos, tok, lit := p.scan(); tok != t {
-		return errf(pos, t, lit)
+func (p *Parser) expect(t Token, errf func(Position, Token, string) error) (string, error) {
+	pos, tok, lit := p.scan()
+	if t != tok {
+		return lit, errf(pos, t, lit)
 	}
-	return nil
+	return lit, nil
+}
+
+func (p *Parser) accept(want ...Token) (Token, bool) {
+	_, tok, _ := p.scan()
+	if slices.Contains(want, tok) {
+		return tok, true
+	}
+	p.unscan()
+	return tok, false
 }
 
 func (p *Parser) Parse() (Query, error) {
@@ -95,6 +113,8 @@ func (p *Parser) operator() (PlanNode, error) {
 	switch tok {
 	case Limit:
 		return p.limit()
+	case Sort:
+		return p.sort()
 	default:
 		return nil, fmt.Errorf("%v: expected operator, got %s", pos, lit)
 	}
@@ -109,4 +129,19 @@ func (p *Parser) limit() (LimitNode, error) {
 
 	limit, _ := strconv.Atoi(lit)
 	return LimitNode{limit}, nil
+}
+
+func (p *Parser) sort() (SortNode, error) {
+	if _, err := p.expect(By, unexpectedToken); err != nil {
+		return SortNode{}, err
+	}
+
+	col, err := p.expect(Ident, unexpectedToken)
+	if err != nil {
+		return SortNode{}, err
+	}
+
+	dir, _ := p.accept(Asc, Desc)
+
+	return SortNode{Column: col, Ascending: dir == Asc}, nil
 }
