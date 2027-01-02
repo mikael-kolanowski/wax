@@ -61,8 +61,8 @@ func (p *Planner) compileSort(n ql.SortNode, upstream Operator) (Operator, error
 }
 
 type Result struct {
-	Rows []Row
-	//Schema Schema
+	Rows   []Row
+	Schema Schema
 }
 
 func Execute(plan Plan) (*Result, error) {
@@ -71,7 +71,10 @@ func Execute(plan Plan) (*Result, error) {
 	for {
 		row, err := plan.Root.Next()
 		if err == io.EOF {
-			return &Result{Rows: rows}, nil
+			return &Result{
+				Rows:   rows,
+				Schema: plan.Root.Schema(),
+			}, nil
 		}
 		if err != nil {
 			return nil, err

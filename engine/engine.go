@@ -89,16 +89,21 @@ type Schema []Column
 
 type Table interface {
 	Scan() Operator
+	Schema() Schema
 }
 
 type InMemoryTable struct {
-	Schema Schema
-	Rows   []Row
+	Rows    []Row
+	Columns Schema
 }
 
 // Scan returns an Operator that streams the table's rows in stored order.
 func (t *InMemoryTable) Scan() Operator {
-	return &Source{rows: t.Rows}
+	return &Source{rows: t.Rows, schema: t.Schema()}
+}
+
+func (t *InMemoryTable) Schema() Schema {
+	return t.Columns
 }
 
 // Operator is a pull-based stream of rows. Each call to Next returns the next
@@ -106,11 +111,13 @@ func (t *InMemoryTable) Scan() Operator {
 type Operator interface {
 	Init() error
 	Next() (Row, error)
+	Schema() Schema
 }
 
 type Source struct {
 	cursor int
 	rows   []Row
+	schema Schema
 }
 
 func (s *Source) Init() error {
@@ -125,6 +132,10 @@ func (s *Source) Next() (Row, error) {
 	row := s.rows[s.cursor]
 	s.cursor++
 	return row, nil
+}
+
+func (s *Source) Schema() Schema {
+	return s.schema
 }
 
 type Project struct {
@@ -148,6 +159,16 @@ func (p *Project) Next() (Row, error) {
 	return Row{Id: raw.Id, Values: values}, nil
 }
 
+func (p *Project) Schema() Schema {
+	var schema Schema
+	for _, col := range p.upstream.Schema() {
+		if slices.Contains(p.columns, col.Name) {
+			schema = append(schema, col)
+		}
+	}
+	return schema
+}
+
 type Filter struct {
 	upstream  Operator
 	predicate func(Row) bool
@@ -167,6 +188,10 @@ func (f *Filter) Next() (Row, error) {
 			return row, nil
 		}
 	}
+}
+
+func (f *Filter) Schema() Schema {
+	return f.upstream.Schema()
 }
 
 type Limit struct {
@@ -193,6 +218,10 @@ func (l *Limit) Next() (Row, error) {
 	}
 	l.fetched++
 	return row, nil
+}
+
+func (l *Limit) Schema() Schema {
+	return l.upstream.Schema()
 }
 
 type Sort struct {
@@ -238,6 +267,10 @@ func (s *Sort) Next() (Row, error) {
 	row := s.rows[s.cursor]
 	s.cursor++
 	return row, nil
+}
+
+func (s *Sort) Schema() Schema {
+	return s.upstream.Schema()
 }
 
 func drain(source Operator) ([]Row, error) {

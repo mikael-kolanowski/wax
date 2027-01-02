@@ -15,7 +15,7 @@ func main() {
 	// GDP in millions of current US$ (World Bank, 2025), highest point in metres
 	// above sea level.
 	table := &engine.InMemoryTable{
-		Schema: engine.Schema{
+		Columns: engine.Schema{
 			{Name: "name", Kind: engine.ValueKindString},
 			{Name: "capital", Kind: engine.ValueKindString},
 			{Name: "currency", Kind: engine.ValueKindString},
