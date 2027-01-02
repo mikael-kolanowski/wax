@@ -1,11 +1,13 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
+	"strings"
 
+	"github.com/chzyer/readline"
 	"github.com/mikael-kolanowski/wax/engine"
+	"github.com/olekukonko/tablewriter"
 )
 
 func main() {
@@ -73,19 +75,87 @@ func main() {
 		},
 	}
 
-	scanner := bufio.NewScanner(os.Stdin)
+	banner()
+
 	engine := engine.NewEngine()
 	engine.AddTable("countries", table)
-	for scanner.Scan() {
-		line := scanner.Text()
-		res, err := engine.Execute(line)
-		if err != nil {
-			fmt.Println(err.Error())
-			continue
-		}
-		for _, row := range res.Rows {
-			fmt.Printf("%v\n", row)
-		}
-		fmt.Println()
+
+	rl, err := readline.New("wax> ")
+	if err != nil {
+		panic(err)
 	}
+	defer rl.Close()
+
+	for {
+		line, err := rl.Readline()
+		if err != nil {
+			break
+		}
+		line = strings.TrimSpace(line)
+
+		if line == ".tables" {
+			listTables(engine)
+			continue
+		} else if strings.HasPrefix(line, ".schema") {
+			describeTable(engine, line)
+		} else {
+			result, err := engine.Execute(line)
+			if err != nil {
+				fmt.Println(err.Error())
+				continue
+			}
+			mkTable(*result).Render()
+		}
+	}
+}
+
+func listTables(engine *engine.Engine) {
+	for table, _ := range engine.Tables {
+		fmt.Println(table)
+	}
+}
+
+func describeTable(e *engine.Engine, line string) {
+	tableName := strings.TrimSpace(strings.TrimPrefix(line, ".schema"))
+	if table, ok := e.Tables[tableName]; ok {
+		t := tablewriter.NewTable(os.Stdout)
+		t.Header([]string{"Column", "Type"})
+		for _, col := range table.Schema() {
+			var typ string
+			switch col.Kind {
+			case engine.ValueKindInt:
+				typ = "int"
+			case engine.ValueKindFloat:
+				typ = "float"
+			case engine.ValueKindString:
+				typ = "string"
+			}
+			t.Append([]string{col.Name, typ})
+		}
+		t.Render()
+	} else {
+		fmt.Println("no such table: ", tableName)
+	}
+}
+
+func mkTable(result engine.Result) *tablewriter.Table {
+	table := tablewriter.NewTable(os.Stdout)
+
+	table.Header(result.Schema.Names())
+	for _, row := range result.Rows {
+		var values []string
+		for _, col := range result.Schema.Names() {
+			values = append(values, row.Values[col].String())
+		}
+		table.Append(values)
+	}
+	return table
+}
+
+func banner() {
+	fmt.Println("( )  _  ( )             ")
+	fmt.Println("| | ( ) | |   _ _       ")
+	fmt.Println("| | | | | | /'_` )(`\\/')")
+	fmt.Println("| (_/ \\_) |( (_| | >  < ")
+	fmt.Println("`\\___x___/'`\\__,_)(_/\\_)")
 }
