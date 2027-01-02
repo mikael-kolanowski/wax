@@ -87,6 +87,16 @@ type Column struct {
 
 type Schema []Column
 
+func (s Schema) Names() []string {
+	var columnNames []string
+
+	for _, col := range s {
+		columnNames = append(columnNames, col.Name)
+	}
+
+	return columnNames
+}
+
 type Table interface {
 	Scan() Operator
 	Schema() Schema

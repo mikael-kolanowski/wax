@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/mikael-kolanowski/wax/ql"
 )
@@ -48,7 +49,16 @@ func (p *Planner) compileNode(node ql.PlanNode, upstream Operator) (Operator, er
 	}
 }
 
+func noSuchColumn(column string) error {
+	return fmt.Errorf("no such column: %s", column)
+}
+
 func (p *Planner) compileProject(node ql.ProjectNode, upstream Operator) (Operator, error) {
+	for _, col := range node.Columns {
+		if !slices.Contains(upstream.Schema().Names(), col) {
+			return nil, noSuchColumn(col)
+		}
+	}
 	return &Project{upstream: upstream, columns: node.Columns}, nil
 }
 
@@ -56,8 +66,11 @@ func (p *Planner) compileLimit(limit ql.LimitNode, upstream Operator) (Operator,
 	return &Limit{limit: limit.Limit, upstream: upstream}, nil
 }
 
-func (p *Planner) compileSort(n ql.SortNode, upstream Operator) (Operator, error) {
-	return &Sort{upstream: upstream, column: n.Column, ascending: n.Ascending}, nil
+func (p *Planner) compileSort(sort ql.SortNode, upstream Operator) (Operator, error) {
+	if !slices.Contains(upstream.Schema().Names(), sort.Column) {
+		return nil, noSuchColumn(sort.Column)
+	}
+	return &Sort{upstream: upstream, column: sort.Column, ascending: sort.Ascending}, nil
 }
 
 type Result struct {
