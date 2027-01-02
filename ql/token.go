@@ -31,7 +31,6 @@ const (
 	By
 	Asc
 	Desc
-	Limit
 	keywords_end
 )
 
@@ -63,7 +62,6 @@ var tokens = [...]string{
 	Asc:     "asc",
 	Desc:    "desc",
 	By:      "by",
-	Limit:   "limit",
 }
 
 var keywords map[string]Token

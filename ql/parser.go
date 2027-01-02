@@ -118,7 +118,7 @@ func (p *Parser) operator() (PlanNode, error) {
 	switch tok {
 	case Project:
 		return p.project()
-	case Limit:
+	case Take:
 		return p.limit()
 	case Sort:
 		return p.sort()
