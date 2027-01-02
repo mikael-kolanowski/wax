@@ -113,6 +113,10 @@ func (s *Scanner) match(expected rune) bool {
 	return true
 }
 
+func isAlphanumeric(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
+}
+
 func (s *Scanner) scanNumber(first rune) (Position, Token, string) {
 	start := s.position
 	var buf strings.Builder
@@ -158,7 +162,7 @@ func (s *Scanner) scanIdent(first rune) (Position, Token, string) {
 			return start, Lookup(buf.String()), buf.String()
 		}
 
-		if unicode.IsLetter(r) {
+		if isAlphanumeric(r) {
 			buf.WriteRune(r)
 		} else {
 			s.backup()
