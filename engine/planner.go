@@ -54,8 +54,9 @@ func noSuchColumn(column string) error {
 }
 
 func (p *Planner) compileProject(node ql.ProjectNode, upstream Operator) (Operator, error) {
+	upstreamColumns := upstream.Schema().Names()
 	for _, col := range node.Columns {
-		if !slices.Contains(upstream.Schema().Names(), col) {
+		if !slices.Contains(upstreamColumns, col) {
 			return nil, noSuchColumn(col)
 		}
 	}
